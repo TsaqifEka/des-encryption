@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DES Encryption & Decryption</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+<body class="bg-gray-50 p-8 font-sans text-gray-800">
+
+    <div class="max-w-6xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+        <h1 class="text-3xl font-bold text-center mb-8 text-blue-600">DES Encryption & Decryption Tool</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+            
+            <div class="space-y-4">
+                <h2 class="text-xl font-bold border-b pb-2">DES Encryption</h2>
+                
+                <div>
+                    <label class="block font-semibold mb-1">Enter Plain Text to Encrypt</label>
+                    <textarea id="enc-input" class="w-full border rounded-md p-2 h-24 focus:ring-2 focus:ring-blue-400 outline-none" placeholder="Masukkan teks rahasia di sini..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold mb-1">Cipher Mode</label>
+                        <select id="enc-mode" class="w-full border rounded-md p-2 outline-none">
+                            <option value="ECB">ECB (Electronic Codebook)</option>
+                            <option value="CBC">CBC (Cipher Block Chaining)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Padding</label>
+                        <input type="text" class="w-full border rounded-md p-2 bg-gray-100 text-gray-500 outline-none cursor-not-allowed" value="PKCS5 Padding" disabled>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-1">Enter IV (Optional - For CBC Mode)</label>
+                    <input type="text" id="enc-iv" class="w-full border rounded-md p-2 outline-none" placeholder="Harus 8 karakter (contoh: 12345678)">
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-1">Enter Secret Key <span class="text-red-500">*</span></label>
+                    <input type="text" id="enc-key" class="w-full border rounded-md p-2 outline-none" placeholder="Wajib 8 karakter (contoh: RAHASIA1)">
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-1">Output Text Format</label>
+                    <div class="flex space-x-4">
+                        <label><input type="radio" name="enc-format" value="Base64" checked> Base64</label>
+                        <label><input type="radio" name="enc-format" value="Hex"> Hex</label>
+                    </div>
+                </div>
+
+                <button onclick="encryptDES()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md transition duration-200">
+                    Encrypt
+                </button>
+
+                <div>
+                    <label class="block font-semibold mb-1 text-green-600">Encrypted Result</label>
+                    <textarea id="enc-output" class="w-full border rounded-md p-2 h-24 bg-gray-100" readonly></textarea>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h2 class="text-xl font-bold border-b pb-2">DES Decryption</h2>
+                
+                <div>
+                    <label class="block font-semibold mb-1">DES Encrypted Text</label>
+                    <textarea id="dec-input" class="w-full border rounded-md p-2 h-24 focus:ring-2 focus:ring-blue-400 outline-none" placeholder="Masukkan ciphertext di sini..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold mb-1">Cipher Mode</label>
+                        <select id="dec-mode" class="w-full border rounded-md p-2 outline-none">
+                            <option value="ECB">ECB (Electronic Codebook)</option>
+                            <option value="CBC">CBC (Cipher Block Chaining)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Padding</label>
+                        <input type="text" class="w-full border rounded-md p-2 bg-gray-100 text-gray-500 outline-none cursor-not-allowed" value="PKCS5 Padding" disabled>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-1">Enter IV Used During Encryption</label>
+                    <input type="text" id="dec-iv" class="w-full border rounded-md p-2 outline-none" placeholder="Harus sama dengan IV Enkripsi">
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-1">Enter Secret Key <span class="text-red-500">*</span></label>
+                    <input type="text" id="dec-key" class="w-full border rounded-md p-2 outline-none" placeholder="Wajib 8 karakter">
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-1">Input Text Format</label>
+                    <div class="flex space-x-4">
+                        <label><input type="radio" name="dec-format" value="Base64" checked> Base64</label>
+                        <label><input type="radio" name="dec-format" value="Hex"> Hex</label>
+                    </div>
+                </div>
+
+                <button onclick="decryptDES()" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-md transition duration-200">
+                    Decrypt
+                </button>
+
+                <div>
+                    <label class="block font-semibold mb-1 text-green-600">Decrypted Result</label>
+                    <textarea id="dec-output" class="w-full border rounded-md p-2 h-24 bg-gray-100" readonly></textarea>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function getMode(modeStr) {
+            return modeStr === 'CBC' ? CryptoJS.mode.CBC : CryptoJS.mode.ECB;
+        }
+
+        function encryptDES() {
+            try {
+                const text = document.getElementById('enc-input').value;
+                const keyStr = document.getElementById('enc-key').value;
+                const ivStr = document.getElementById('enc-iv').value;
+                const modeStr = document.getElementById('enc-mode').value;
+                const format = document.querySelector('input[name="enc-format"]:checked').value;
+
+                if (keyStr.length !== 8) {
+                    alert("Kunci DES wajib terdiri dari tepat 8 karakter!");
+                    return;
+                }
+
+                const key = CryptoJS.enc.Utf8.parse(keyStr);
+                const config = {
+                    mode: getMode(modeStr),
+                    padding: CryptoJS.pad.Pkcs7 // Di Crypto-JS, PKCS7 ekuivalen dengan PKCS5 untuk blok 64-bit
+                };
+
+                // Jika mode CBC, IV wajib dimasukkan
+                if (modeStr === 'CBC') {
+                    if (ivStr.length !== 8) {
+                        alert("Untuk mode CBC, IV wajib diisi dan harus 8 karakter!");
+                        return;
+                    }
+                    config.iv = CryptoJS.enc.Utf8.parse(ivStr);
+                }
+
+                const encrypted = CryptoJS.DES.encrypt(text, key, config);
+
+                // Format output
+                if (format === 'Hex') {
+                    document.getElementById('enc-output').value = encrypted.ciphertext.toString(CryptoJS.enc.Hex);
+                } else {
+                    document.getElementById('enc-output').value = encrypted.toString(); // Default Base64
+                }
+            } catch (error) {
+                alert("Terjadi kesalahan saat enkripsi: " + error.message);
+            }
+        }
+
+        function decryptDES() {
+            try {
+                const cipherText = document.getElementById('dec-input').value;
+                const keyStr = document.getElementById('dec-key').value;
+                const ivStr = document.getElementById('dec-iv').value;
+                const modeStr = document.getElementById('dec-mode').value;
+                const format = document.querySelector('input[name="dec-format"]:checked').value;
+
+                if (keyStr.length !== 8) {
+                    alert("Kunci DES wajib terdiri dari tepat 8 karakter!");
+                    return;
+                }
+
+                const key = CryptoJS.enc.Utf8.parse(keyStr);
+                const config = {
+                    mode: getMode(modeStr),
+                    padding: CryptoJS.pad.Pkcs7
+                };
+
+                if (modeStr === 'CBC') {
+                    config.iv = CryptoJS.enc.Utf8.parse(ivStr);
+                }
+
+                // 
+                let cipherParams;
+                if (format === 'Hex') {
+                    cipherParams = CryptoJS.lib.CipherParams.create({
+                        ciphertext: CryptoJS.enc.Hex.parse(cipherText)
+                    });
+                } else {
+                    cipherParams = cipherText; //base64
+                }
+
+                const decrypted = CryptoJS.DES.decrypt(cipherParams, key, config);
+                const originalText = decrypted.toString(CryptoJS.enc.Utf8);
+
+                if (!originalText) {
+                    alert("Dekripsi gagal! Pastikan Ciphertext, Mode, dan Kunci sudah benar.");
+                } else {
+                    document.getElementById('dec-output').value = originalText;
+                }
+            } catch (error) {
+                alert("Terjadi kesalahan saat dekripsi. Pastikan format input sesuai.");
+            }
+        }
+    </script>
+</body>
+</html>
